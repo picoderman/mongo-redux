@@ -46,6 +46,7 @@ export type MongoReduxStoreOptions<
   mongo: {
     collection: Collection;
     documentId: string;
+    migrationsPath?: string;
   };
   redux: Omit<
     ConfigureStoreOptions<State, StoreAction, MiddlewareTuple, EnhancerTuple, State>,

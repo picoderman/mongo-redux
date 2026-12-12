@@ -70,6 +70,27 @@ a change stream. Version 1 supports one active Redux store per MongoDB document.
 starts a local MongoDB container configured as a single-node replica set and returns its
 connection string.
 
+### Migrations
+
+Set `mongo.migrationsPath` to a directory of JavaScript migration files. Name each file
+`<unix-seconds>-<name>.js` and default export an async function that takes the state
+collection as its only argument. Stop other writes to the state collection before startup
+when migrations are pending.
+
+The runner checks filenames and file hashes and applies pending migrations from oldest to
+newest. It stores the latest filename and hash in the `__mongoReduxMigrations` document
+in the state collection. Leave this document intact when writing migration scripts.
+
+Before each migration, the runner copies the collection, its options, and its indexes to
+`backup-<migration-name>`, where the name omits `.js`. If a migration fails, startup stops
+and keeps the backup. Recover the collection and clear the checkpoint's `inProgress`
+field before you retry. Preserve or move the original backup to free its name for the retry.
+
+An empty collection starts with the current reducer defaults and records the latest
+migration as its baseline. When the migration path is set, startup checks that the stored
+state has the same nested keys and value types as a new Redux store. The check treats
+arrays as a type and accepts any length or elements.
+
 ### Idea
 
 ```mermaid

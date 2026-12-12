@@ -1,6 +1,6 @@
 {
   "name": "@tt-tt/mongo-redux",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Synchronize one Redux root state with one MongoDB document.",
   "module": "./src/root.ts",
   "types": "./src/root.ts",
