@@ -16,13 +16,14 @@ export const initializeMongoState = async <State>(
   collection: Collection<MongoReduxDocument<State>>,
   documentId: string,
   reducerInitialState: State,
+  readPreference?: 'primary',
 ) => {
   const session = collection.db.client.startSession({ causalConsistency: true });
   let initialDocument: MongoReduxDocument<State> | null;
   let startAtOperationTime: OperationTime | undefined;
 
   try {
-    initialDocument = await collection.findOne({ _id: documentId }, { session });
+    initialDocument = await collection.findOne({ _id: documentId }, { session, readPreference });
 
     if (!initialDocument) {
       initialDocument = await collection.findOneAndUpdate(

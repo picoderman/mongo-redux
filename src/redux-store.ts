@@ -33,6 +33,48 @@ export const getReducerInitialState = <State, StoreAction extends Action>(
     type: INITIAL_STATE_ACTION,
   } as StoreAction);
 
+export const getReduxInitialState = <State, StoreAction extends Action>(
+  reducer: Reducer<State, StoreAction, State>,
+) => configureStore({ reducer, devTools: false }).getState();
+
+const getStateType = (value: unknown): string => {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  if (typeof value !== 'object') return typeof value;
+
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === null || prototype === Object.prototype
+    ? 'object'
+    : `object (${prototype.constructor?.name ?? 'custom prototype'})`;
+};
+
+export const assertStateStructure = (
+  initialState: unknown,
+  storedState: unknown,
+  path = 'state',
+): void => {
+  const expectedType = getStateType(initialState);
+  const storedType = getStateType(storedState);
+  if (expectedType !== storedType) {
+    throw new Error(
+      `MongoDB state structure mismatch at ${path}: expected ${expectedType}, found ${storedType}.`,
+    );
+  }
+  if (expectedType !== 'object') return;
+
+  const expected = initialState as Record<string, unknown>;
+  const stored = storedState as Record<string, unknown>;
+  const keys = new Set([...Object.keys(expected), ...Object.keys(stored)]);
+  for (const key of keys) {
+    const fieldPath = `${path}[${JSON.stringify(key)}]`;
+    if (!Object.hasOwn(expected, key) || !Object.hasOwn(stored, key)) {
+      const problem = Object.hasOwn(expected, key) ? 'missing field' : 'unexpected field';
+      throw new Error(`MongoDB state structure mismatch at ${fieldPath}: ${problem}.`);
+    }
+    assertStateStructure(expected[key], stored[key], fieldPath);
+  }
+};
+
 export const createRemoteStateAction = <State>(state: State) => ({
   payload: state,
   type: REMOTE_STATE_ACTION,
